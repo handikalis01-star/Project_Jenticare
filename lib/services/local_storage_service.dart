@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -8,15 +11,15 @@ import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 import '../models/pemeriksaan.dart';
 import '../models/pengaturan.dart';
 
-/// Implementasi SQLite lokal (sqflite) yang dipertahankan untuk pengujian
-/// unit. Aplikasi yang berjalan memakai [StorageService] berbasis REST API.
+/// Implementasi SQLite lokal (sqflite) untuk aplikasi Android offline.
 class LocalStorageService {
   LocalStorageService._();
 
   static const String _namaDatabase = 'jentikcare.db';
-  static const int _versiDatabase = 3;
+  static const int _versiDatabase = 4;
   static const String _tabelPemeriksaan = 'pemeriksaan';
   static const String _tabelPengaturan = 'pengaturan';
+  static const String _tabelPengguna = 'pengguna';
 
   static Database? _db;
   static Future<Database>? _dbFuture;
@@ -93,6 +96,14 @@ class LocalStorageService {
             fotoPetugas TEXT
           )
         ''');
+        await db.execute('''
+          CREATE TABLE $_tabelPengguna (
+            nama TEXT PRIMARY KEY,
+            email TEXT NOT NULL DEFAULT '',
+            sandiHash TEXT NOT NULL,
+            peran TEXT NOT NULL
+          )
+        ''');
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -116,10 +127,68 @@ class LocalStorageService {
             'ALTER TABLE $_tabelPemeriksaan ADD COLUMN longitude REAL',
           );
         }
+        if (oldVersion < 4) {
+          await db.execute('''
+            CREATE TABLE IF NOT EXISTS $_tabelPengguna (
+              nama TEXT PRIMARY KEY,
+              email TEXT NOT NULL DEFAULT '',
+              sandiHash TEXT NOT NULL,
+              peran TEXT NOT NULL
+            )
+          ''');
+        }
       },
     );
+    await _buatAdminBawaan(db);
     _db = db;
     return db;
+  }
+
+  static String _hashSandi(String sandi) =>
+      sha256.convert(utf8.encode(sandi)).toString();
+
+  static Future<void> _buatAdminBawaan(Database db) async {
+    await db.insert(_tabelPengguna, {
+      'nama': 'admin',
+      'email': '',
+      'sandiHash': _hashSandi('admin123'),
+      'peran': 'admin',
+    }, conflictAlgorithm: ConflictAlgorithm.ignore);
+  }
+
+  static Future<Map<String, dynamic>?> loginPengguna({
+    required String nama,
+    required String sandi,
+  }) async {
+    final db = await _database;
+    final rows = await db.query(
+      _tabelPengguna,
+      where: 'nama = ? AND sandiHash = ?',
+      whereArgs: [nama.trim(), _hashSandi(sandi)],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return Map<String, dynamic>.from(rows.first);
+  }
+
+  static Future<bool> daftarPengguna({
+    required String nama,
+    required String email,
+    required String sandi,
+    required String peran,
+  }) async {
+    final db = await _database;
+    try {
+      await db.insert(_tabelPengguna, {
+        'nama': nama.trim(),
+        'email': email.trim(),
+        'sandiHash': _hashSandi(sandi),
+        'peran': peran,
+      });
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   // ---------- Pemeriksaan ----------

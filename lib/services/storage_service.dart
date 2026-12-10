@@ -1,68 +1,37 @@
 import '../models/pemeriksaan.dart';
 import '../models/pengaturan.dart';
-import 'api_client.dart';
+import 'local_storage_service.dart';
 
-export 'api_client.dart' show ApiException;
-
-/// Penyimpanan data terpusat melalui backend SQLite.
-///
-/// Antarmuka sengaja dipertahankan sama seperti versi lokal agar halaman
-/// tidak perlu berubah banyak: semua data pemeriksaan dan pengaturan kini
-/// dibaca/ditulis lewat REST API.
+/// Penyimpanan data lokal untuk versi Android offline.
+/// Semua halaman tetap memakai antarmuka yang sama, tetapi data disimpan
+/// langsung pada SQLite perangkat sehingga tidak membutuhkan server atau internet.
 class StorageService {
   StorageService._();
 
-  /// Tidak ada database lokal lagi; disediakan agar alur startup tetap sama.
-  static Future<void> init() async {}
+  static Future<void> init() => LocalStorageService.init();
 
   // ---------- Pemeriksaan ----------
-  static Future<List<Pemeriksaan>> bacaSemuaPemeriksaan() async {
-    final data = await ApiClient.get('/api/pemeriksaan');
-    if (data is! List) return [];
-    return data
-        .whereType<Map>()
-        .map((e) => Pemeriksaan.fromMap(Map<String, dynamic>.from(e)))
-        .toList();
-  }
+  static Future<List<Pemeriksaan>> bacaSemuaPemeriksaan() =>
+      LocalStorageService.bacaSemuaPemeriksaan();
 
-  static Future<void> tambahPemeriksaan(Pemeriksaan p) async {
-    await ApiClient.post('/api/pemeriksaan', p.toMap());
-  }
+  static Future<void> tambahPemeriksaan(Pemeriksaan p) =>
+      LocalStorageService.tambahPemeriksaan(p);
 
-  static Future<void> ubahPemeriksaan(Pemeriksaan p) async {
-    await ApiClient.put(
-      '/api/pemeriksaan/${Uri.encodeComponent(p.id)}',
-      p.toMap(),
-    );
-  }
+  static Future<void> ubahPemeriksaan(Pemeriksaan p) =>
+      LocalStorageService.ubahPemeriksaan(p);
 
-  static Future<void> hapusPemeriksaan(String id) async {
-    await ApiClient.delete('/api/pemeriksaan/${Uri.encodeComponent(id)}');
-  }
+  static Future<void> hapusPemeriksaan(String id) =>
+      LocalStorageService.hapusPemeriksaan(id);
 
   // ---------- Pengaturan ----------
-  static Future<Pengaturan> bacaPengaturan() async {
-    final data = await ApiClient.get('/api/pengaturan');
-    if (data is Map) {
-      return Pengaturan.fromMap(Map<String, dynamic>.from(data));
-    }
-    return const Pengaturan(
-      namaPetugas: '',
-      wilayahTugas: '',
-      temaGelap: false,
-      teleponPetugas: '',
-      fotoPetugas: null,
-    );
-  }
+  static Future<Pengaturan> bacaPengaturan() =>
+      LocalStorageService.bacaPengaturan();
 
-  static Future<void> simpanPengaturan(Pengaturan p) async {
-    await ApiClient.put('/api/pengaturan', p.toMap());
-  }
+  static Future<void> simpanPengaturan(Pengaturan p) =>
+      LocalStorageService.simpanPengaturan(p);
 
-  static Future<void> simpanTemaGelap(bool nilai) async {
-    final pengaturan = await bacaPengaturan();
-    await simpanPengaturan(pengaturan.copyWith(temaGelap: nilai));
-  }
+  static Future<void> simpanTemaGelap(bool nilai) =>
+      LocalStorageService.simpanTemaGelap(nilai);
 }
 
 extension PengaturanCopy on Pengaturan {

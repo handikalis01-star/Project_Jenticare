@@ -11,8 +11,8 @@ Catat, pantau, dan rekap hasil pemeriksaan jentik dalam satu aplikasi yang ringa
 
 ![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?style=flat-square&logo=flutter&logoColor=white)
 ![Dart](https://img.shields.io/badge/Dart-3.13-0175C2?style=flat-square&logo=dart&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A522.5-339933?style=flat-square&logo=nodedotjs&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-Database-003B57?style=flat-square&logo=sqlite&logoColor=white)
+![Android](https://img.shields.io/badge/Android-APK-3DDC84?style=flat-square&logo=android&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-16A34A?style=flat-square&logo=opensourceinitiative&logoColor=white)
 
 </div>
@@ -23,7 +23,7 @@ Catat, pantau, dan rekap hasil pemeriksaan jentik dalam satu aplikasi yang ringa
 
 **JentikCare** adalah aplikasi pencatatan Pemberantasan Sarang Nyamuk (PSN) yang membantu kader memeriksa penampungan air, mencatat temuan jentik, menyimpan foto wadah, hingga memantau Angka Bebas Jentik (ABJ) per wilayah.
 
-Aplikasi dibangun dengan **Flutter** (Android, iOS, Web, Desktop) dan backend **Node.js + SQLite** yang ringan serta mudah dijalankan secara lokal maupun di server sendiri.
+Aplikasi dibangun **100% dengan Flutter** dan menyimpan seluruh data langsung di **SQLite perangkat**. Tidak ada backend, server Node.js, atau API eksternal yang perlu dijalankan. Aplikasi dapat dipasang dan digunakan langsung di HP Android tanpa koneksi internet.
 
 ## Fitur Utama
 
@@ -36,7 +36,8 @@ Aplikasi dibangun dengan **Flutter** (Android, iOS, Web, Desktop) dan backend **
 | Pencarian & filter | Cari berdasarkan nama kepala keluarga, status, atau RT |
 | Multi-peran | Admin (CRUD penuh) dan Petugas (tambah & lihat data) |
 | Pengaturan | Profil petugas, wilayah tugas, nomor telepon, dan tema gelap |
-| Asisten chatbot | Bantuan informasi seputar PSN di dalam aplikasi |
+| Asisten chatbot | Bantuan informasi seputar PSN di dalam aplikasi (offline) |
+| Akun lokal | Registrasi dan login tersimpan di SQLite perangkat |
 
 ## Teknologi
 
@@ -44,10 +45,10 @@ Aplikasi dibangun dengan **Flutter** (Android, iOS, Web, Desktop) dan backend **
 
 | Lapisan | Teknologi |
 | --- | --- |
-| Frontend | Flutter, Material 3, `flutter_map`, `geolocator`, `image_picker` |
-| Backend | Node.js (`node:http`), REST API |
-| Database | SQLite (`node:sqlite`) |
-| Autentikasi | Token sesi Bearer + `scrypt` password hashing |
+| Aplikasi | Flutter, Material 3, `flutter_map`, `geolocator`, `image_picker` |
+| Database | SQLite lokal (`sqflite`, in-memory FFI untuk pengujian) |
+| Autentikasi | Akun lokal + hash password SHA-256 |
+| Jaringan | Tidak ada backend; hanya peta online opsional |
 
 </div>
 
@@ -58,17 +59,12 @@ Project_Jenticare/
 ├── lib/                  # Kode aplikasi Flutter
 │   ├── models/           # Model data (Pemeriksaan, Pengaturan)
 │   ├── pages/            # Halaman login, dashboard, form, rekap, detail
-│   ├── services/         # API client, auth, storage, lokasi, foto
+│   ├── services/         # SQLite lokal, auth, lokasi, foto
 │   ├── theme/            # Tema terang & gelap
 │   ├── widgets/          # Komponen UI, chatbot, app shell
 │   └── main.dart         # Entry point aplikasi
-├── server/               # Backend Node.js + SQLite
-│   ├── server.js         # HTTP server & REST API
-│   ├── db.js             # Skema & query database
-│   └── data/             # Database lokal (tidak di-commit)
 ├── test/                 # Unit & widget test
-├── web/                  # Aset platform web
-├── android/ ios/ macos/ linux/ windows/
+├── android/ ios/ macos/ linux/ windows/ web/
 ├── docs/                 # Banner & logo untuk dokumentasi
 └── pubspec.yaml
 ```
@@ -78,68 +74,68 @@ Project_Jenticare/
 ### Prasyarat
 
 - [Flutter](https://docs.flutter.dev/get-started/install) (Dart `>= 3.13.5`)
-- [Node.js](https://nodejs.org/) `>= 22.5.0` (wajib untuk `node:sqlite`)
+- Android SDK (untuk menjalankan di HP/emulator Android)
 
-### 1. Jalankan backend
-
-```bash
-cd server
-npm start
-```
-
-Server berjalan di `http://localhost:3000`. Database akan dibuat otomatis di `server/data/jentikcare.db`.
-
-### 2. Jalankan aplikasi Flutter
+### 1. Ambil dependensi
 
 ```bash
 flutter pub get
-flutter run -d chrome      # atau: flutter run -d windows / android
 ```
 
-Aplikasi otomatis mengarah ke `http://localhost:3000`. Untuk server lain:
+### 2. Jalankan di HP Android
+
+Aktifkan **USB debugging** pada HP, sambungkan ke komputer, lalu:
 
 ```bash
-flutter run --dart-define=API_BASE_URL=https://domain-anda.com
+flutter devices
+flutter run -d android
 ```
 
-### Build web
+Aplikasi langsung berjalan di HP dan membuat database SQLite di penyimpanan internal aplikasi. Tidak perlu menyalakan server atau `npm start`.
+
+### 3. Build APK
 
 ```bash
-flutter build web --dart-define=API_BASE_URL=https://domain-anda.com
+flutter build apk --release
 ```
 
-Hasil build di `build/web` akan otomatis disajikan oleh backend saat `npm start`.
+APK berada di:
+
+```text
+build/app/outputs/flutter-apk/app-release.apk
+```
+
+Salin APK ke HP Android, buka berkas tersebut, lalu izinkan pemasangan aplikasi dari sumber tidak dikenal jika diminta.
+
+### Pratinjau web (opsional)
+
+```bash
+flutter run -d chrome
+```
+
+Versi web juga memakai SQLite lokal (WASM) sehingga tetap tanpa backend.
+
+## Penyimpanan Data
+
+- Database: `jentikcare.db` di direktori database internal aplikasi (Android).
+- Tabel: `pemeriksaan`, `pengaturan`, dan `pengguna`.
+- Foto wadah dan foto profil disimpan sebagai data URI (base64) di dalam database.
+- Data berada di perangkat, sehingga menghapus data aplikasi juga menghapus semua catatan.
 
 ## Akun Admin Bawaan
 
-Saat pertama kali dijalankan, backend membuat akun admin:
+Saat pertama kali dijalankan, aplikasi membuat akun admin pada database lokal:
 
 | Peran | Username | Password |
 | --- | --- | --- |
 | Admin | `admin` | `admin123` |
 
-> Ganti password bawaan dengan mengatur variabel lingkungan `ADMIN_PASSWORD` sebelum menjalankan server pertama kali.
-
-## REST API
-
-| Method | Endpoint | Akses | Fungsi |
-| --- | --- | --- | --- |
-| `GET` | `/api/health` | Publik | Cek status server |
-| `POST` | `/api/register` | Publik | Registrasi akun baru |
-| `POST` | `/api/login` | Publik | Login & ambil token |
-| `POST` | `/api/logout` | Login | Akhiri sesi |
-| `GET` | `/api/pengguna` | Admin | Daftar pengguna |
-| `GET` | `/api/pengaturan` | Publik | Baca pengaturan |
-| `PUT` | `/api/pengaturan` | Login | Simpan pengaturan |
-| `GET` | `/api/pemeriksaan` | Login | Daftar pemeriksaan |
-| `GET` | `/api/pemeriksaan/:id` | Login | Detail pemeriksaan |
-| `POST` | `/api/pemeriksaan` | Login | Tambah pemeriksaan |
-| `PUT` | `/api/pemeriksaan/:id` | Admin | Ubah pemeriksaan |
-| `DELETE` | `/api/pemeriksaan/:id` | Admin | Hapus pemeriksaan |
+> Segera ubah/gunakan akun sendiri setelah masuk. Akun petugas dapat dibuat melalui menu **Daftar akun** pada halaman login.
 
 ## Pengujian
 
 ```bash
+flutter analyze
 flutter test
 ```
 

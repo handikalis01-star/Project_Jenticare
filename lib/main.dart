@@ -4,7 +4,7 @@ import 'pages/dashboard_page.dart';
 import 'pages/login_page.dart';
 import 'pages/pengaturan_page.dart';
 import 'pages/rekap_page.dart';
-import 'services/api_client.dart';
+
 import 'services/storage_service.dart';
 import 'services/theme_service.dart';
 import 'theme/app_theme.dart';
@@ -12,13 +12,12 @@ import 'theme/app_theme.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await StorageService.init();
-  await ApiClient.inisialisasiBaseUrl();
   bool gelap = false;
   try {
     final pengaturan = await StorageService.bacaPengaturan();
     gelap = pengaturan.temaGelap;
   } catch (_) {
-    // Server mungkin belum berjalan; aplikasi tetap bisa dibuka.
+    // Penyimpanan lokal belum siap atau gagal dibuka; aplikasi tetap dapat dijalankan.
   }
   ThemeService.instance.init(gelap);
   runApp(JentikApp(gelapAwal: gelap));

@@ -39,7 +39,7 @@ class _LoginPageState extends State<LoginPage> {
       if (!mounted) return;
       setState(() => _fotoPetugas = p.fotoPetugas);
     } catch (_) {
-      // Abaikan bila server belum siap; form tetap dapat dipakai.
+      // Abaikan bila database lokal belum siap; form tetap dapat dipakai.
     }
   }
 

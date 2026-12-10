@@ -41,10 +41,10 @@ dependencies:
   sqflite_common_ffi: ^2.4.7
   sqflite_common_ffi_web: ^1.2.2
   url_launcher: ^6.3.2
-  http: ^1.6.0
   geolocator: ^14.1.2
   flutter_map: ^8.4.0
   latlong2: ^0.10.1
+  crypto: ^3.0.6
 dev_dependencies:
   flutter_test:
     sdk: flutter

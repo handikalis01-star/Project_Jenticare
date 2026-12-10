@@ -59,7 +59,9 @@ class _PengaturanPageState extends State<PengaturanPage> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Gagal memuat pengaturan dari server: $e')),
+          SnackBar(
+            content: Text('Gagal memuat pengaturan dari penyimpanan lokal: $e'),
+          ),
         );
       });
     }
@@ -110,7 +112,9 @@ class _PengaturanPageState extends State<PengaturanPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('Gagal menyimpan ke server: $e')));
+      ).showSnackBar(
+        SnackBar(content: Text('Gagal menyimpan ke penyimpanan lokal: $e')),
+      );
       return;
     }
     if (!mounted) return;
@@ -128,7 +132,9 @@ class _PengaturanPageState extends State<PengaturanPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Tema diterapkan, tetapi gagal disimpan ke server: $e'),
+          content: Text(
+            'Tema diterapkan, tetapi gagal disimpan ke penyimpanan lokal: $e',
+          ),
         ),
       );
     }

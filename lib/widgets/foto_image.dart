@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
-import '../services/api_client.dart';
 import 'foto_image_lokal.dart'
     if (dart.library.io) 'foto_image_lokal_io.dart'
     as lokal;
@@ -33,7 +32,7 @@ class FotoImage extends StatelessWidget {
   }
 
   Widget _bangun(BuildContext context) {
-    final sumberBersih = _rapikanSumber(sumber);
+    final sumberBersih = sumber.trim();
     if (sumberBersih.startsWith('data:')) {
       try {
         final koma = sumberBersih.indexOf(',');
@@ -61,20 +60,6 @@ class FotoImage extends StatelessWidget {
     }
 
     return lokal.gambarDariPath(sumberBersih, height: height, width: width, fit: fit);
-  }
-
-  /// Mengganti origin default (`localhost:3000`) pada URL gambar
-  /// dengan baseUrl aktif, agar gambar dapat diakses dari perangkat lain.
-  String _rapikanSumber(String sumber) {
-    const defaultUri = 'http://localhost:3000';
-    if (sumber.startsWith(defaultUri)) {
-      return '${ApiClient.baseUrl}${sumber.substring(defaultUri.length)}';
-    }
-    const defaultUriLoopback = 'http://127.0.0.1:3000';
-    if (sumber.startsWith(defaultUriLoopback)) {
-      return '${ApiClient.baseUrl}${sumber.substring(defaultUriLoopback.length)}';
-    }
-    return sumber;
   }
 
   Widget _gagal(BuildContext context, Object error, StackTrace? stack) {

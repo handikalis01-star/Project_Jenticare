@@ -404,8 +404,8 @@ class _DashboardPageState extends State<DashboardPage> {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Tidak dapat memuat data dari server: $_pesanError. '
-              'Pastikan backend SQLite berjalan (npm start di folder server).',
+              'Tidak dapat memuat data dari penyimpanan lokal: $_pesanError. '
+              'Coba lagi atau mulai ulang aplikasi.',
               style: tema.textTheme.bodySmall?.copyWith(
                 color: tema.colorScheme.onSurfaceVariant,
               ),

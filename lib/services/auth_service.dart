@@ -1,21 +1,17 @@
 import 'package:flutter/foundation.dart';
 
-import 'api_client.dart';
+import 'local_storage_service.dart';
 
 /// Peran pengguna di aplikasi.
 enum PeranPengguna { admin, petugas }
 
-/// Menyimpan sesi login. Validasi peran dilakukan oleh backend: admin dapat
-/// melakukan CRUD penuh, sedangkan petugas hanya dapat menambah dan melihat.
+/// Menyimpan sesi login untuk versi offline berbasis SQLite lokal.
 class AuthService extends ChangeNotifier {
   AuthService._();
 
   static final AuthService instance = AuthService._();
 
-  /// Sandi admin bawaan (dibuat otomatis oleh backend saat pertama kali).
   static const String sandiAdmin = 'admin123';
-
-  /// Panjang minimal sandi saat mendaftar (sama dengan validasi backend).
   static const int sandiMinimal = 6;
 
   PeranPengguna _peran = PeranPengguna.petugas;
@@ -49,45 +45,37 @@ class AuthService extends ChangeNotifier {
     }
 
     try {
-      final hasil = await ApiClient.post('/api/login', {
-        'peran': peran.name,
-        'nama': namaBersih,
-        'sandi': sandi,
-      });
-      if (hasil is! Map) {
-        _pesanError = 'Respons server tidak valid';
-        notifyListeners();
-        return false;
-      }
-      final data = Map<String, dynamic>.from(hasil);
-      final token = data['token'] as String?;
-      if (token == null || token.isEmpty) {
-        _pesanError = 'Respons server tidak valid';
-        notifyListeners();
-        return false;
-      }
-      ApiClient.token = token;
-      _peran = PeranPengguna.values.firstWhere(
-        (p) => p.name == data['peran'],
-        orElse: () => peran,
+      final data = await LocalStorageService.loginPengguna(
+        nama: namaBersih,
+        sandi: sandi,
       );
-      _nama = (data['nama'] as String?) ?? namaBersih;
-      _email = (data['email'] as String?) ?? '';
+      if (data == null) {
+        _pesanError = 'Username atau password salah';
+        notifyListeners();
+        return false;
+      }
+
+      final peranTersimpan = data['peran'] == 'admin'
+          ? PeranPengguna.admin
+          : PeranPengguna.petugas;
+      if (peran != peranTersimpan) {
+        _pesanError = 'Akun tidak sesuai dengan peran yang dipilih';
+        notifyListeners();
+        return false;
+      }
+
+      _peran = peranTersimpan;
+      _nama = data['nama'] as String? ?? namaBersih;
+      _email = data['email'] as String? ?? '';
       notifyListeners();
       return true;
-    } on ApiException catch (e) {
-      _pesanError = e.message;
-      notifyListeners();
-      return false;
     } catch (_) {
-      _pesanError = 'Gagal masuk. Periksa koneksi ke server.';
+      _pesanError = 'Gagal membuka data akun lokal';
       notifyListeners();
       return false;
     }
   }
 
-  /// Mendaftarkan akun baru ke backend. Tidak otomatis masuk; pengguna
-  /// diarahkan untuk login memakai akun yang baru dibuat.
   Future<bool> daftar({
     required PeranPengguna peran,
     required String nama,
@@ -114,26 +102,25 @@ class AuthService extends ChangeNotifier {
     }
 
     try {
-      await ApiClient.post('/api/register', {
-        'peran': peran.name,
-        'nama': namaBersih,
-        'email': emailBersih,
-        'sandi': sandi,
-      });
-      return true;
-    } on ApiException catch (e) {
-      _pesanError = e.message;
-      notifyListeners();
-      return false;
+      final berhasil = await LocalStorageService.daftarPengguna(
+        nama: namaBersih,
+        email: emailBersih,
+        sandi: sandi,
+        peran: peran.name,
+      );
+      if (!berhasil) {
+        _pesanError = 'Username sudah digunakan';
+        notifyListeners();
+      }
+      return berhasil;
     } catch (_) {
-      _pesanError = 'Gagal mendaftar. Periksa koneksi ke server.';
+      _pesanError = 'Gagal menyimpan akun lokal';
       notifyListeners();
       return false;
     }
   }
 
   void keluar() {
-    ApiClient.token = null;
     _peran = PeranPengguna.petugas;
     _nama = '';
     _email = '';

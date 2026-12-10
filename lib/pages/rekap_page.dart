@@ -134,7 +134,7 @@ class _RekapPageState extends State<RekapPage> {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Gagal memuat rekap dari server: $_pesanError',
+              'Gagal memuat rekap dari penyimpanan lokal: $_pesanError',
               style: tema.textTheme.bodySmall?.copyWith(
                 color: tema.colorScheme.onSurfaceVariant,
               ),
