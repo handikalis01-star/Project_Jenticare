@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'base_url_stub.dart'
+    if (dart.library.io) 'base_url_io.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 
@@ -26,6 +28,16 @@ class ApiClient {
 
   static const Duration _batasWaktu = Duration(seconds: 12);
 
+  /// Override URL base yang diisi otomatis dari IP LAN mesin
+  /// (untuk Android). `null` berarti belum diinisialisasi.
+  static String? _baseUrlKhusus;
+
+  /// Memanggil sekali di `main()` untuk mendeteksi IP LAN
+  /// sehingga perangkat Android dapat menjangkau server.
+  static Future<void> inisialisasiBaseUrl() async {
+    _baseUrlKhusus ??= await cariBaseUrlDefault();
+  }
+
   /// Default mengarah ke server lokal. Untuk hosting lain, jalankan:
   /// flutter build web --dart-define=API_BASE_URL=https://domain-anda
   static String get baseUrl {
@@ -35,6 +47,7 @@ class ApiClient {
           ? dariEnv.substring(0, dariEnv.length - 1)
           : dariEnv;
     }
+    if (_baseUrlKhusus != null) return _baseUrlKhusus!;
     if (kIsWeb) {
       final uri = Uri.base;
       final lokal = uri.host == 'localhost' || uri.host == '127.0.0.1';

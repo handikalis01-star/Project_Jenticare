@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import '../services/api_client.dart';
 import 'foto_image_lokal.dart'
     if (dart.library.io) 'foto_image_lokal_io.dart'
     as lokal;
@@ -32,10 +33,11 @@ class FotoImage extends StatelessWidget {
   }
 
   Widget _bangun(BuildContext context) {
-    if (sumber.startsWith('data:')) {
+    final sumberBersih = _rapikanSumber(sumber);
+    if (sumberBersih.startsWith('data:')) {
       try {
-        final koma = sumber.indexOf(',');
-        final bytes = base64Decode(sumber.substring(koma + 1));
+        final koma = sumberBersih.indexOf(',');
+        final bytes = base64Decode(sumberBersih.substring(koma + 1));
         return Image.memory(
           bytes,
           height: height,
@@ -48,9 +50,9 @@ class FotoImage extends StatelessWidget {
       }
     }
 
-    if (sumber.startsWith('http://') || sumber.startsWith('https://')) {
+    if (sumberBersih.startsWith('http://') || sumberBersih.startsWith('https://')) {
       return Image.network(
-        sumber,
+        sumberBersih,
         height: height,
         width: width,
         fit: fit,
@@ -58,7 +60,21 @@ class FotoImage extends StatelessWidget {
       );
     }
 
-    return lokal.gambarDariPath(sumber, height: height, width: width, fit: fit);
+    return lokal.gambarDariPath(sumberBersih, height: height, width: width, fit: fit);
+  }
+
+  /// Mengganti origin default (`localhost:3000`) pada URL gambar
+  /// dengan baseUrl aktif, agar gambar dapat diakses dari perangkat lain.
+  String _rapikanSumber(String sumber) {
+    const defaultUri = 'http://localhost:3000';
+    if (sumber.startsWith(defaultUri)) {
+      return '${ApiClient.baseUrl}${sumber.substring(defaultUri.length)}';
+    }
+    const defaultUriLoopback = 'http://127.0.0.1:3000';
+    if (sumber.startsWith(defaultUriLoopback)) {
+      return '${ApiClient.baseUrl}${sumber.substring(defaultUriLoopback.length)}';
+    }
+    return sumber;
   }
 
   Widget _gagal(BuildContext context, Object error, StackTrace? stack) {
