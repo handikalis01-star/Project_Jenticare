@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -15,7 +16,22 @@ class LokasiException implements Exception {
 class LokasiService {
   LokasiService._();
 
+  /// Browser hanya mengizinkan GPS pada konteks aman (HTTPS atau localhost).
+  static bool get _konteksAman {
+    if (!kIsWeb) return true;
+    final uri = Uri.base;
+    if (uri.scheme == 'https') return true;
+    return uri.host == 'localhost' || uri.host == '127.0.0.1';
+  }
+
   static Future<Position> ambilLokasi() async {
+    if (!_konteksAman) {
+      throw LokasiException(
+        'GPS browser hanya aktif lewat HTTPS atau localhost. '
+        'Sementara ini gunakan tombol "Pilih Lokasi di Peta" untuk menandai '
+        'titik rumah.',
+      );
+    }
     final aktif = await Geolocator.isLocationServiceEnabled();
     if (!aktif) {
       throw LokasiException(
