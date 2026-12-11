@@ -49,7 +49,8 @@ class FotoImage extends StatelessWidget {
       }
     }
 
-    if (sumberBersih.startsWith('http://') || sumberBersih.startsWith('https://')) {
+    if (sumberBersih.startsWith('http://') ||
+        sumberBersih.startsWith('https://')) {
       return Image.network(
         sumberBersih,
         height: height,
@@ -59,7 +60,12 @@ class FotoImage extends StatelessWidget {
       );
     }
 
-    return lokal.gambarDariPath(sumberBersih, height: height, width: width, fit: fit);
+    return lokal.gambarDariPath(
+      sumberBersih,
+      height: height,
+      width: width,
+      fit: fit,
+    );
   }
 
   Widget _gagal(BuildContext context, Object error, StackTrace? stack) {

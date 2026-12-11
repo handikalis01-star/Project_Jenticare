@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../services/auth_service.dart';
 import 'chatbot_assistant.dart';
 import 'ui_components.dart';
 
-enum AppSection { dashboard, rekap, pengaturan }
+enum AppSection { dashboard, warga, rekap, pengaturan, akunKontrol }
 
 /// Kerangka halaman responsif: sidebar pada layar lebar dan navigasi bawah
 /// pada layar sempit. Hanya mengatur tampilan, bukan logika data.
@@ -28,18 +29,30 @@ class AppShell extends StatelessWidget {
   static const double _lebarSidebar = 264;
   static const double _breakpoint = 920;
 
+  List<AppSection> get _sections => [
+    AppSection.dashboard,
+    AppSection.warga,
+    AppSection.rekap,
+    AppSection.pengaturan,
+    if (AuthService.instance.admin) AppSection.akunKontrol,
+  ];
+
   void _pindah(BuildContext context, AppSection tujuan) {
     if (tujuan == section) return;
     final rute = switch (tujuan) {
       AppSection.dashboard => '/dashboard',
+      AppSection.warga => '/warga',
       AppSection.rekap => '/rekap',
       AppSection.pengaturan => '/pengaturan',
+      AppSection.akunKontrol => '/akun-kontrol',
     };
     Navigator.pushReplacementNamed(context, rute);
   }
 
   @override
   Widget build(BuildContext context) {
+    final sections = _sections;
+    final indexTerpilih = sections.indexOf(section);
     return LayoutBuilder(
       builder: (context, constraints) {
         final lebar = constraints.maxWidth >= _breakpoint;
@@ -89,31 +102,44 @@ class AppShell extends StatelessWidget {
           ),
           body: body,
           bottomNavigationBar: NavigationBar(
-            selectedIndex: section.index,
-            onDestinationSelected: (index) =>
-                _pindah(context, AppSection.values[index]),
-            destinations: const [
-              NavigationDestination(
-                icon: Icon(Icons.space_dashboard_outlined),
-                selectedIcon: Icon(Icons.space_dashboard),
-                label: 'Dashboard',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.bar_chart_outlined),
-                selectedIcon: Icon(Icons.bar_chart),
-                label: 'Rekap',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.settings_outlined),
-                selectedIcon: Icon(Icons.settings),
-                label: 'Pengaturan',
-              ),
-            ],
+            selectedIndex: indexTerpilih < 0 ? 0 : indexTerpilih,
+            onDestinationSelected: (index) => _pindah(context, sections[index]),
+            destinations: [for (final s in sections) _destinasi(s)],
           ),
           floatingActionButton: _AksiMengambang(tambahan: floatingActionButton),
         );
       },
     );
+  }
+
+  static NavigationDestination _destinasi(AppSection section) {
+    return switch (section) {
+      AppSection.dashboard => const NavigationDestination(
+        icon: Icon(Icons.space_dashboard_outlined),
+        selectedIcon: Icon(Icons.space_dashboard),
+        label: 'Dashboard',
+      ),
+      AppSection.warga => const NavigationDestination(
+        icon: Icon(Icons.people_outline),
+        selectedIcon: Icon(Icons.people),
+        label: 'Warga',
+      ),
+      AppSection.rekap => const NavigationDestination(
+        icon: Icon(Icons.bar_chart_outlined),
+        selectedIcon: Icon(Icons.bar_chart),
+        label: 'Rekap',
+      ),
+      AppSection.pengaturan => const NavigationDestination(
+        icon: Icon(Icons.settings_outlined),
+        selectedIcon: Icon(Icons.settings),
+        label: 'Pengaturan',
+      ),
+      AppSection.akunKontrol => const NavigationDestination(
+        icon: Icon(Icons.manage_accounts_outlined),
+        selectedIcon: Icon(Icons.manage_accounts),
+        label: 'Akun',
+      ),
+    };
   }
 }
 
@@ -253,6 +279,13 @@ class _Sidebar extends StatelessWidget {
               onTap: () => onPilih(AppSection.dashboard),
             ),
             _NavItem(
+              icon: Icons.people_outline,
+              selectedIcon: Icons.people,
+              label: 'Data Warga',
+              selected: section == AppSection.warga,
+              onTap: () => onPilih(AppSection.warga),
+            ),
+            _NavItem(
               icon: Icons.bar_chart_outlined,
               selectedIcon: Icons.bar_chart,
               label: 'Rekap per RT',
@@ -266,6 +299,14 @@ class _Sidebar extends StatelessWidget {
               selected: section == AppSection.pengaturan,
               onTap: () => onPilih(AppSection.pengaturan),
             ),
+            if (AuthService.instance.admin)
+              _NavItem(
+                icon: Icons.manage_accounts_outlined,
+                selectedIcon: Icons.manage_accounts,
+                label: 'Akun Kontrol',
+                selected: section == AppSection.akunKontrol,
+                onTap: () => onPilih(AppSection.akunKontrol),
+              ),
             const Spacer(),
             Padding(
               padding: const EdgeInsets.all(16),

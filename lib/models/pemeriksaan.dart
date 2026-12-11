@@ -2,6 +2,7 @@ class Pemeriksaan {
   const Pemeriksaan({
     required this.id,
     required this.tanggal,
+    this.nik = '',
     required this.namaKepalaKeluarga,
     required this.alamat,
     required this.rt,
@@ -18,6 +19,9 @@ class Pemeriksaan {
 
   final String id;
   final DateTime tanggal;
+
+  /// NIK warga yang diperiksa, diambil dari data warga.
+  final String nik;
   final String namaKepalaKeluarga;
   final String alamat;
   final String rt;
@@ -42,6 +46,7 @@ class Pemeriksaan {
   Map<String, dynamic> toMap() => {
     'id': id,
     'tanggal': tanggal.toIso8601String(),
+    'nik': nik,
     'namaKepalaKeluarga': namaKepalaKeluarga,
     'alamat': alamat,
     'rt': rt,
@@ -59,6 +64,7 @@ class Pemeriksaan {
   factory Pemeriksaan.fromMap(Map<String, dynamic> m) => Pemeriksaan(
     id: m['id'] as String,
     tanggal: DateTime.parse(m['tanggal'] as String),
+    nik: m['nik'] as String? ?? '',
     namaKepalaKeluarga: m['namaKepalaKeluarga'] as String,
     alamat: m['alamat'] as String,
     rt: m['rt'] as String,

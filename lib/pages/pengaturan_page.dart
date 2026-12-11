@@ -110,9 +110,7 @@ class _PengaturanPageState extends State<PengaturanPage> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(
+      ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Gagal menyimpan ke penyimpanan lokal: $e')),
       );
       return;

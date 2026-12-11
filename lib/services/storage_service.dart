@@ -1,5 +1,7 @@
 import '../models/pemeriksaan.dart';
 import '../models/pengaturan.dart';
+import '../models/pengguna.dart';
+import '../models/warga.dart';
 import 'local_storage_service.dart';
 
 /// Penyimpanan data lokal untuk versi Android offline.
@@ -22,6 +24,42 @@ class StorageService {
 
   static Future<void> hapusPemeriksaan(String id) =>
       LocalStorageService.hapusPemeriksaan(id);
+
+  // ---------- Warga ----------
+  static Future<List<Warga>> bacaSemuaWarga() =>
+      LocalStorageService.bacaSemuaWarga();
+
+  static Future<void> tambahWarga(Warga w) =>
+      LocalStorageService.tambahWarga(w);
+
+  static Future<void> ubahWarga(Warga w) => LocalStorageService.ubahWarga(w);
+
+  static Future<void> hapusWarga(String id) =>
+      LocalStorageService.hapusWarga(id);
+
+  // ---------- Pengguna ----------
+  static Future<List<Pengguna>> bacaSemuaPengguna({String? peran}) =>
+      LocalStorageService.bacaSemuaPengguna(peran: peran);
+
+  static Future<bool> tambahPengguna({
+    required String nama,
+    required String email,
+    required String sandi,
+    required String peran,
+  }) => LocalStorageService.daftarPengguna(
+    nama: nama,
+    email: email,
+    sandi: sandi,
+    peran: peran,
+  );
+
+  static Future<bool> hapusPengguna(String nama) =>
+      LocalStorageService.hapusPengguna(nama);
+
+  static Future<bool> ubahSandiPengguna({
+    required String nama,
+    required String sandi,
+  }) => LocalStorageService.ubahSandiPengguna(nama: nama, sandi: sandi);
 
   // ---------- Pengaturan ----------
   static Future<Pengaturan> bacaPengaturan() =>

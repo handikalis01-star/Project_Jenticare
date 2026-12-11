@@ -134,6 +134,11 @@ class DetailPage extends StatelessWidget {
               final lebar = (c.maxWidth - (kolom - 1) * 12) / kolom;
               final data = <Widget>[
                 _InfoTile(
+                  icon: Icons.credit_card_outlined,
+                  label: 'NIK',
+                  value: rumah.nik.isEmpty ? '-' : rumah.nik,
+                ),
+                _InfoTile(
                   icon: Icons.person_outline,
                   label: 'Nama Kepala Keluarga',
                   value: rumah.namaKepalaKeluarga,
@@ -279,6 +284,7 @@ class DetailPage extends StatelessWidget {
         Pemeriksaan(
           id: rumah.id,
           tanggal: hasil['tanggal'] as DateTime,
+          nik: hasil['nik'] as String? ?? '',
           namaKepalaKeluarga: hasil['namaKepalaKeluarga'] as String,
           alamat: hasil['alamat'] as String,
           rt: hasil['rt'] as String,

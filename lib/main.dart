@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import 'pages/akun_kontrol_page.dart';
 import 'pages/dashboard_page.dart';
 import 'pages/login_page.dart';
 import 'pages/pengaturan_page.dart';
 import 'pages/rekap_page.dart';
+import 'pages/warga_page.dart';
 
 import 'services/storage_service.dart';
 import 'services/theme_service.dart';
@@ -56,8 +58,10 @@ class _JentikAppState extends State<JentikApp> {
           routes: {
             '/': (context) => const LoginPage(),
             '/dashboard': (context) => const DashboardPage(),
+            '/warga': (context) => const WargaPage(),
             '/pengaturan': (context) => const PengaturanPage(),
             '/rekap': (context) => const RekapPage(),
+            '/akun-kontrol': (context) => const AkunKontrolPage(),
           },
         );
       },

@@ -66,7 +66,9 @@ class _DashboardPageState extends State<DashboardPage> {
   List<Pemeriksaan> get daftar {
     final q = _cari.toLowerCase();
     return _data.where((r) {
-      final cocokNama = r.namaKepalaKeluarga.toLowerCase().contains(q);
+      final cocokNama =
+          r.namaKepalaKeluarga.toLowerCase().contains(q) ||
+          r.nik.toLowerCase().contains(q);
       final cocokStatus =
           _filterStatus == 'Semua' ||
           (_filterStatus == 'Positif' && r.positif) ||
@@ -113,6 +115,7 @@ class _DashboardPageState extends State<DashboardPage> {
         Pemeriksaan(
           id: DateTime.now().millisecondsSinceEpoch.toString(),
           tanggal: hasil['tanggal'] as DateTime,
+          nik: hasil['nik'] as String? ?? '',
           namaKepalaKeluarga: hasil['namaKepalaKeluarga'] as String,
           alamat: hasil['alamat'] as String,
           rt: hasil['rt'] as String,
@@ -146,6 +149,7 @@ class _DashboardPageState extends State<DashboardPage> {
         Pemeriksaan(
           id: p.id,
           tanggal: hasil['tanggal'] as DateTime,
+          nik: hasil['nik'] as String? ?? '',
           namaKepalaKeluarga: hasil['namaKepalaKeluarga'] as String,
           alamat: hasil['alamat'] as String,
           rt: hasil['rt'] as String,
@@ -629,7 +633,7 @@ class _DashboardPageState extends State<DashboardPage> {
           .withValues(alpha: 0.4),
       child: Row(
         children: [
-          Expanded(flex: 4, child: Text('KEPALA KELUARGA', style: gaya)),
+          Expanded(flex: 4, child: Text('KEPALA KELUARGA / NIK', style: gaya)),
           Expanded(flex: 4, child: Text('LOKASI', style: gaya)),
           Expanded(flex: 2, child: Text('TANGGAL', style: gaya)),
           Expanded(flex: 2, child: Text('STATUS', style: gaya)),
@@ -666,9 +670,14 @@ class _DashboardPageState extends State<DashboardPage> {
                           overflow: TextOverflow.ellipsis,
                           style: tema.textTheme.titleSmall,
                         ),
-                        if (r.noTelepon.isNotEmpty)
+                        if (r.nik.isNotEmpty || r.noTelepon.isNotEmpty)
                           Text(
-                            r.noTelepon,
+                            [
+                              if (r.nik.isNotEmpty) 'NIK ${r.nik}',
+                              if (r.noTelepon.isNotEmpty) r.noTelepon,
+                            ].join(' · '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: tema.textTheme.bodySmall?.copyWith(
                               color: tema.colorScheme.onSurfaceVariant,
                             ),
@@ -749,6 +758,14 @@ class _DashboardPageState extends State<DashboardPage> {
                         r.namaKepalaKeluarga,
                         style: tema.textTheme.titleSmall,
                       ),
+                      if (r.nik.isNotEmpty)
+                        Text(
+                          'NIK ${r.nik}',
+                          style: tema.textTheme.bodySmall?.copyWith(
+                            color: tema.colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       Text(
                         '${r.alamat} · RT ${r.rt}',
                         maxLines: 1,

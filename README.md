@@ -29,15 +29,17 @@ Aplikasi dibangun **100% dengan Flutter** dan menyimpan seluruh data langsung di
 
 | Fitur | Deskripsi |
 | --- | --- |
-| Pencatatan pemeriksaan | Input data kepala keluarga, alamat, RT, jumlah penampungan, dan temuan jentik |
+| Pencatatan pemeriksaan | Identitas warga dipilih dari Data Warga, lalu input jumlah penampungan dan temuan jentik |
+| Data warga | Data kependudukan dengan NIK, foto profil, dan foto KTP (kamera atau unggah berkas) |
 | Foto wadah | Lampirkan foto penampungan air langsung dari kamera atau galeri |
 | Lokasi GPS | Simpan koordinat lokasi pemeriksaan dan tampilkan di peta |
 | Dashboard & rekap | Statistik total pemeriksaan, kasus positif, dan nilai ABJ |
 | Pencarian & filter | Cari berdasarkan nama kepala keluarga, status, atau RT |
-| Multi-peran | Admin (CRUD penuh) dan Petugas (tambah & lihat data) |
+| Multi-peran | Admin (CRUD penuh + akun kontrol) dan Petugas (tambah & lihat data) |
+| Akun kontrol | Admin menambah/menghapus akun petugas dan mengatur password petugas |
 | Pengaturan | Profil petugas, wilayah tugas, nomor telepon, dan tema gelap |
 | Asisten chatbot | Bantuan informasi seputar PSN di dalam aplikasi (offline) |
-| Akun lokal | Registrasi dan login tersimpan di SQLite perangkat |
+| Akun lokal | Login tersimpan di SQLite perangkat |
 
 ## Teknologi
 
@@ -118,8 +120,8 @@ Versi web juga memakai SQLite lokal (WASM) sehingga tetap tanpa backend.
 ## Penyimpanan Data
 
 - Database: `jentikcare.db` di direktori database internal aplikasi (Android).
-- Tabel: `pemeriksaan`, `pengaturan`, dan `pengguna`.
-- Foto wadah dan foto profil disimpan sebagai data URI (base64) di dalam database.
+- Tabel: `pemeriksaan`, `warga`, `pengaturan`, dan `pengguna`.
+- Foto wadah, foto profil, dan foto KTP disimpan sebagai data URI (base64) di dalam database.
 - Data berada di perangkat, sehingga menghapus data aplikasi juga menghapus semua catatan.
 
 ## Akun Admin Bawaan
@@ -130,7 +132,7 @@ Saat pertama kali dijalankan, aplikasi membuat akun admin pada database lokal:
 | --- | --- | --- |
 | Admin | `admin` | `admin123` |
 
-> Segera ubah/gunakan akun sendiri setelah masuk. Akun petugas dapat dibuat melalui menu **Daftar akun** pada halaman login.
+> Segera ubah/gunakan akun sendiri setelah masuk. Akun petugas hanya dapat dibuat oleh admin melalui menu **Akun Kontrol** setelah masuk sebagai admin.
 
 ## Pengujian
 

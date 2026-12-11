@@ -10,16 +10,19 @@ import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
 import '../models/pemeriksaan.dart';
 import '../models/pengaturan.dart';
+import '../models/pengguna.dart';
+import '../models/warga.dart';
 
 /// Implementasi SQLite lokal (sqflite) untuk aplikasi Android offline.
 class LocalStorageService {
   LocalStorageService._();
 
   static const String _namaDatabase = 'jentikcare.db';
-  static const int _versiDatabase = 4;
+  static const int _versiDatabase = 6;
   static const String _tabelPemeriksaan = 'pemeriksaan';
   static const String _tabelPengaturan = 'pengaturan';
   static const String _tabelPengguna = 'pengguna';
+  static const String _tabelWarga = 'warga';
 
   static Database? _db;
   static Future<Database>? _dbFuture;
@@ -72,6 +75,7 @@ class LocalStorageService {
           CREATE TABLE $_tabelPemeriksaan (
             id TEXT PRIMARY KEY,
             tanggal TEXT NOT NULL,
+            nik TEXT NOT NULL DEFAULT '',
             namaKepalaKeluarga TEXT NOT NULL,
             alamat TEXT NOT NULL,
             rt TEXT NOT NULL,
@@ -102,6 +106,18 @@ class LocalStorageService {
             email TEXT NOT NULL DEFAULT '',
             sandiHash TEXT NOT NULL,
             peran TEXT NOT NULL
+          )
+        ''');
+        await db.execute('''
+          CREATE TABLE $_tabelWarga (
+            id TEXT PRIMARY KEY,
+            nik TEXT NOT NULL,
+            nama TEXT NOT NULL,
+            alamat TEXT NOT NULL DEFAULT '',
+            rt TEXT NOT NULL DEFAULT '',
+            noTelepon TEXT NOT NULL DEFAULT '',
+            fotoProfil TEXT,
+            fotoKtp TEXT
           )
         ''');
       },
@@ -136,6 +152,26 @@ class LocalStorageService {
               peran TEXT NOT NULL
             )
           ''');
+        }
+        if (oldVersion < 5) {
+          await db.execute('''
+            CREATE TABLE IF NOT EXISTS $_tabelWarga (
+              id TEXT PRIMARY KEY,
+              nik TEXT NOT NULL,
+              nama TEXT NOT NULL,
+              alamat TEXT NOT NULL DEFAULT '',
+              rt TEXT NOT NULL DEFAULT '',
+              noTelepon TEXT NOT NULL DEFAULT '',
+              fotoProfil TEXT,
+              fotoKtp TEXT
+            )
+          ''');
+        }
+        if (oldVersion < 6) {
+          await db.execute(
+            'ALTER TABLE $_tabelPemeriksaan '
+            "ADD COLUMN nik TEXT NOT NULL DEFAULT ''",
+          );
         }
       },
     );
@@ -189,6 +225,71 @@ class LocalStorageService {
     } catch (_) {
       return false;
     }
+  }
+
+  static Future<List<Pengguna>> bacaSemuaPengguna({String? peran}) async {
+    final db = await _database;
+    final rows = await db.query(
+      _tabelPengguna,
+      where: peran == null ? null : 'peran = ?',
+      whereArgs: peran == null ? null : [peran],
+      orderBy: 'nama ASC',
+    );
+    return rows
+        .map((row) => Pengguna.fromMap(Map<String, dynamic>.from(row)))
+        .toList();
+  }
+
+  static Future<bool> hapusPengguna(String nama) async {
+    final db = await _database;
+    final jumlah = await db.delete(
+      _tabelPengguna,
+      where: 'nama = ? AND peran != ?',
+      whereArgs: [nama.trim(), 'admin'],
+    );
+    return jumlah > 0;
+  }
+
+  static Future<bool> ubahSandiPengguna({
+    required String nama,
+    required String sandi,
+  }) async {
+    final db = await _database;
+    final jumlah = await db.update(
+      _tabelPengguna,
+      {'sandiHash': _hashSandi(sandi)},
+      where: 'nama = ? AND peran != ?',
+      whereArgs: [nama.trim(), 'admin'],
+    );
+    return jumlah > 0;
+  }
+
+  // ---------- Warga ----------
+  static Future<List<Warga>> bacaSemuaWarga() async {
+    final db = await _database;
+    final rows = await db.query(_tabelWarga, orderBy: 'nama ASC, nik ASC');
+    return rows
+        .map((row) => Warga.fromMap(Map<String, dynamic>.from(row)))
+        .toList();
+  }
+
+  static Future<void> tambahWarga(Warga w) async {
+    final db = await _database;
+    await db.insert(
+      _tabelWarga,
+      w.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  static Future<void> ubahWarga(Warga w) async {
+    final db = await _database;
+    await db.update(_tabelWarga, w.toMap(), where: 'id = ?', whereArgs: [w.id]);
+  }
+
+  static Future<void> hapusWarga(String id) async {
+    final db = await _database;
+    await db.delete(_tabelWarga, where: 'id = ?', whereArgs: [id]);
   }
 
   // ---------- Pemeriksaan ----------

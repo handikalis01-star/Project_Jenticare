@@ -13,5 +13,6 @@ void main() {
 
     expect(find.text('JentikCare Local'), findsOneWidget);
     expect(find.text('Masuk'), findsOneWidget);
+    expect(find.text('Daftar akun'), findsNothing);
   });
 }

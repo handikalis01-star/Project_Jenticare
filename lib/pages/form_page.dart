@@ -4,11 +4,14 @@ import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../models/pemeriksaan.dart';
+import '../models/warga.dart';
 import '../services/foto_service.dart';
 import '../services/lokasi_service.dart';
+import '../services/storage_service.dart';
 import '../widgets/chatbot_assistant.dart';
 import '../widgets/foto_image.dart';
 import '../widgets/ui_components.dart';
+import 'warga_form_page.dart';
 
 class FormPage extends StatefulWidget {
   const FormPage({super.key, this.awal});
@@ -21,13 +24,20 @@ class FormPage extends StatefulWidget {
 
 class _FormPageState extends State<FormPage> {
   final _formKey = GlobalKey<FormState>();
-  final _namaCtrl = TextEditingController();
-  final _alamatCtrl = TextEditingController();
-  final _rtCtrl = TextEditingController();
   final _jmlDiperiksaCtrl = TextEditingController();
   final _jmlPositifCtrl = TextEditingController();
-  final _teleponCtrl = TextEditingController();
   final _catatanCtrl = TextEditingController();
+
+  List<Warga> _daftarWarga = [];
+  String? _wargaId;
+  Warga? _wargaTerpilih;
+  bool _memuatWarga = true;
+
+  String _nik = '';
+  String _nama = '';
+  String _alamat = '';
+  String _rt = '';
+  String _telepon = '';
 
   DateTime? _tanggal;
   String _jenisPenampungan = 'Bak';
@@ -64,9 +74,11 @@ class _FormPageState extends State<FormPage> {
     final a = widget.awal;
     if (a != null) {
       _tanggal = a.tanggal;
-      _namaCtrl.text = a.namaKepalaKeluarga;
-      _alamatCtrl.text = a.alamat;
-      _rtCtrl.text = a.rt;
+      _nik = a.nik;
+      _nama = a.namaKepalaKeluarga;
+      _alamat = a.alamat;
+      _rt = a.rt;
+      _telepon = a.noTelepon;
       _jmlDiperiksaCtrl.text = a.jumlahPenampunganDiperiksa.toString();
       _jmlPositifCtrl.text = a.jumlahPositifJentik.toString();
       _jenisPenampungan = _jenisList.contains(a.jenisPenampunganPositif)
@@ -75,24 +87,96 @@ class _FormPageState extends State<FormPage> {
       _tindakan = _tindakanList.contains(a.tindakan)
           ? a.tindakan
           : _tindakanList.first;
-      _teleponCtrl.text = a.noTelepon;
       _catatanCtrl.text = a.catatan;
       _fotoWadahPathLama = a.fotoWadah;
       _latitude = a.latitude;
       _longitude = a.longitude;
     }
+    _muatWarga();
   }
 
   @override
   void dispose() {
-    _namaCtrl.dispose();
-    _alamatCtrl.dispose();
-    _rtCtrl.dispose();
     _jmlDiperiksaCtrl.dispose();
     _jmlPositifCtrl.dispose();
-    _teleponCtrl.dispose();
     _catatanCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _muatWarga({String? pilihId}) async {
+    try {
+      final data = await StorageService.bacaSemuaWarga();
+      if (!mounted) return;
+      Warga? terpilih;
+      if (pilihId != null) {
+        for (final w in data) {
+          if (w.id == pilihId) {
+            terpilih = w;
+            break;
+          }
+        }
+      }
+      final a = widget.awal;
+      if (terpilih == null && a != null) {
+        for (final w in data) {
+          if ((a.nik.isNotEmpty && w.nik == a.nik) ||
+              (w.nama == a.namaKepalaKeluarga &&
+                  w.alamat == a.alamat &&
+                  w.rt == a.rt)) {
+            terpilih = w;
+            break;
+          }
+        }
+      }
+      setState(() {
+        _daftarWarga = data;
+        _memuatWarga = false;
+        if (terpilih != null) {
+          _terapkanWarga(terpilih);
+        }
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _memuatWarga = false);
+    }
+  }
+
+  void _terapkanWarga(Warga w) {
+    _wargaId = w.id;
+    _wargaTerpilih = w;
+    _nik = w.nik;
+    _nama = w.nama;
+    _alamat = w.alamat;
+    _rt = w.rt;
+    _telepon = w.noTelepon;
+  }
+
+  void _pilihWarga(String? id) {
+    if (id == null) return;
+    for (final w in _daftarWarga) {
+      if (w.id == id) {
+        setState(() => _terapkanWarga(w));
+        return;
+      }
+    }
+  }
+
+  Future<void> _tambahWargaBaru() async {
+    final hasil = await Navigator.push<Warga>(
+      context,
+      MaterialPageRoute(builder: (_) => const WargaFormPage()),
+    );
+    if (hasil == null) return;
+    try {
+      await StorageService.tambahWarga(hasil);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Gagal menyimpan data warga')),
+      );
+      return;
+    }
+    await _muatWarga(pilihId: hasil.id);
   }
 
   Future<void> _pilihTanggal() async {
@@ -203,6 +287,12 @@ class _FormPageState extends State<FormPage> {
           .showSnackBar(const SnackBar(content: Text('Tanggal wajib dipilih')));
       return;
     }
+    if (_nama.trim().isEmpty || _alamat.trim().isEmpty || _rt.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Pilih data warga terlebih dahulu')),
+      );
+      return;
+    }
 
     String? fotoPathAkhir;
     if (_menghapusFoto) {
@@ -216,16 +306,17 @@ class _FormPageState extends State<FormPage> {
     if (!mounted) return;
     Navigator.pop(context, {
       'tanggal': _tanggal!,
-      'namaKepalaKeluarga': _namaCtrl.text.trim(),
-      'alamat': _alamatCtrl.text.trim(),
-      'rt': _rtCtrl.text.trim(),
+      'nik': _nik.trim(),
+      'namaKepalaKeluarga': _nama.trim(),
+      'alamat': _alamat.trim(),
+      'rt': _rt.trim(),
       'jumlahPenampunganDiperiksa': int.tryParse(_jmlDiperiksaCtrl.text) ?? 0,
       'jumlahPositifJentik': int.tryParse(_jmlPositifCtrl.text) ?? 0,
       'jenisPenampunganPositif': _jenisPenampungan,
       'tindakan': _tindakan,
       'catatan': _catatanCtrl.text.trim(),
       'fotoWadah': fotoPathAkhir,
-      'noTelepon': _teleponCtrl.text.trim(),
+      'noTelepon': _telepon.trim(),
       'latitude': _latitude,
       'longitude': _longitude,
     });
@@ -280,13 +371,26 @@ class _FormPageState extends State<FormPage> {
   }
 
   Widget _kartuKunjungan(BuildContext context) {
+    final tema = Theme.of(context);
+    final adaIdentitas = _nama.trim().isNotEmpty;
+    final itemWarga = _daftarWarga
+        .map(
+          (w) => DropdownMenuItem<String>(
+            value: w.id,
+            child: Text(
+              '${w.nama} · NIK ${w.nik}',
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        )
+        .toList();
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SectionHeader(
             title: 'Informasi Kunjungan',
-            subtitle: 'Waktu dan identitas rumah yang diperiksa.',
+            subtitle: 'Identitas diambil dari Data Warga, bukan diisi manual.',
           ),
           const SizedBox(height: 16),
           InkWell(
@@ -311,25 +415,139 @@ class _FormPageState extends State<FormPage> {
             ),
           ),
           const SizedBox(height: 16),
-          _grid([
-            TextFormField(
-              controller: _namaCtrl,
+          if (_memuatWarga)
+            const LinearProgressIndicator()
+          else ...[
+            InputDecorator(
               decoration: const InputDecoration(
-                labelText: 'Nama Kepala Keluarga',
-                prefixIcon: Icon(Icons.person_outline),
+                labelText: 'Warga yang Diperiksa',
+                prefixIcon: Icon(Icons.people_outline),
               ),
-              validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? 'Nama wajib diisi' : null,
-            ),
-            TextFormField(
-              controller: _teleponCtrl,
-              keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(
-                labelText: 'Nomor Telepon (opsional)',
-                prefixIcon: Icon(Icons.phone_outlined),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  isExpanded: true,
+                  value: _wargaId,
+                  hint: Text(
+                    _daftarWarga.isEmpty
+                        ? 'Belum ada data warga'
+                        : 'Pilih warga...',
+                  ),
+                  items: itemWarga,
+                  onChanged: _daftarWarga.isEmpty ? null : _pilihWarga,
+                ),
               ),
             ),
-          ]),
+            const SizedBox(height: 12),
+            if (adaIdentitas)
+              _ringkasanIdentitas(tema)
+            else
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: tema.colorScheme.surfaceContainerHighest.withValues(
+                    alpha: 0.35,
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: tema.dividerTheme.color ?? tema.dividerColor,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.info_outline,
+                      size: 20,
+                      color: tema.colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        _daftarWarga.isEmpty
+                            ? 'Data warga masih kosong. Tambahkan data warga '
+                                  'terlebih dahulu agar identitas otomatis terisi.'
+                            : 'Pilih warga di atas. NIK, nama, alamat, dan '
+                                  'telepon akan terisi otomatis.',
+                        style: tema.textTheme.bodySmall?.copyWith(
+                          color: tema.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: _tambahWargaBaru,
+                icon: const Icon(Icons.person_add_alt_1_outlined, size: 18),
+                label: const Text('Tambah Data Warga'),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _ringkasanIdentitas(ThemeData tema) {
+    Widget baris(IconData ikon, String label, String nilai) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(ikon, size: 16, color: tema.colorScheme.primary),
+            const SizedBox(width: 8),
+            SizedBox(
+              width: 64,
+              child: Text(
+                label,
+                style: tema.textTheme.bodySmall?.copyWith(
+                  color: tema.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            Expanded(
+              child: Text(
+                nilai.isEmpty ? '-' : nilai,
+                style: tema.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: tema.colorScheme.primary.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: tema.colorScheme.primary.withValues(alpha: 0.2),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (_wargaTerpilih == null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(
+                'Data warga lama (belum tertaut ke menu Data Warga)',
+                style: tema.textTheme.labelSmall?.copyWith(
+                  color: tema.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          baris(Icons.credit_card_outlined, 'NIK', _nik),
+          baris(Icons.person_outline, 'Nama', _nama),
+          baris(Icons.home_outlined, 'Alamat', _alamat),
+          baris(Icons.location_on_outlined, 'RT', _rt),
+          baris(Icons.phone_outlined, 'Telepon', _telepon),
         ],
       ),
     );
@@ -454,29 +672,10 @@ class _FormPageState extends State<FormPage> {
         children: [
           const SectionHeader(
             title: 'Data Pemeriksaan',
-            subtitle: 'Hasil pemeriksaan jentik pada rumah ini.',
+            subtitle: 'Hasil pemeriksaan jentik untuk warga terpilih.',
           ),
           const SizedBox(height: 16),
           _grid([
-            TextFormField(
-              controller: _alamatCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Alamat',
-                prefixIcon: Icon(Icons.home_outlined),
-              ),
-              validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? 'Alamat wajib diisi' : null,
-            ),
-            TextFormField(
-              controller: _rtCtrl,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'RT',
-                prefixIcon: Icon(Icons.location_on_outlined),
-              ),
-              validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? 'RT wajib diisi' : null,
-            ),
             TextFormField(
               controller: _jmlDiperiksaCtrl,
               keyboardType: TextInputType.number,
@@ -720,9 +919,8 @@ class _PetaPilihLokasiState extends State<_PetaPilihLokasi> {
       _mapCtrl.move(titik, 17);
     } on LokasiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(e.message)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -795,8 +993,7 @@ class _PetaPilihLokasiState extends State<_PetaPilihLokasi> {
                       TileLayer(
                         urlTemplate:
                             'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                        userAgentPackageName:
-                            'com.example.jentikcare_local',
+                        userAgentPackageName: 'com.example.jentikcare_local',
                       ),
                       MarkerLayer(
                         markers: [

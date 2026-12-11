@@ -15,17 +15,10 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   final _usernameCtrl = TextEditingController();
-  final _emailCtrl = TextEditingController();
   final _sandiCtrl = TextEditingController();
-  final _sandiKonfirmasiCtrl = TextEditingController();
   String? _fotoPetugas;
   PeranPengguna _peran = PeranPengguna.petugas;
-  bool _modeDaftar = false;
   bool _memproses = false;
-
-  static final RegExp _polaEmail = RegExp(
-    r'^[\w.+-]+@[\w-]+(\.[\w-]+)+$',
-  );
 
   @override
   void initState() {
@@ -48,22 +41,9 @@ class _LoginPageState extends State<LoginPage> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(pesan)));
   }
 
-  void _gantiMode(bool daftar) {
-    setState(() {
-      _modeDaftar = daftar;
-      _sandiCtrl.clear();
-      _sandiKonfirmasiCtrl.clear();
-      if (!daftar) _emailCtrl.clear();
-    });
-  }
-
   Future<void> _kirim() async {
     if (_memproses) return;
-    if (_modeDaftar) {
-      await _daftar();
-    } else {
-      await _masuk();
-    }
+    await _masuk();
   }
 
   Future<void> _masuk() async {
@@ -106,57 +86,6 @@ class _LoginPageState extends State<LoginPage> {
 
     if (!mounted) return;
     Navigator.pushReplacementNamed(context, '/dashboard');
-  }
-
-  Future<void> _daftar() async {
-    if (_memproses) return;
-    final username = _usernameCtrl.text.trim();
-    final email = _emailCtrl.text.trim();
-    final sandi = _sandiCtrl.text;
-    if (username.isEmpty) {
-      _tampilkanPesan('Username wajib diisi');
-      return;
-    }
-    if (email.isEmpty) {
-      _tampilkanPesan('Email wajib diisi');
-      return;
-    }
-    if (!_polaEmail.hasMatch(email)) {
-      _tampilkanPesan('Format email tidak valid');
-      return;
-    }
-    if (sandi.length < AuthService.sandiMinimal) {
-      _tampilkanPesan('Password minimal ${AuthService.sandiMinimal} karakter');
-      return;
-    }
-    if (sandi != _sandiKonfirmasiCtrl.text) {
-      _tampilkanPesan('Konfirmasi password tidak sama');
-      return;
-    }
-
-    setState(() => _memproses = true);
-    final berhasil = await AuthService.instance.daftar(
-      peran: _peran,
-      nama: username,
-      email: email,
-      sandi: sandi,
-    );
-    if (!mounted) return;
-    setState(() {
-      _memproses = false;
-      if (berhasil) {
-        _modeDaftar = false;
-        _usernameCtrl.text = username;
-        _emailCtrl.clear();
-        _sandiCtrl.clear();
-        _sandiKonfirmasiCtrl.clear();
-      }
-    });
-    if (!berhasil) {
-      _tampilkanPesan(AuthService.instance.pesanError ?? 'Gagal mendaftar');
-      return;
-    }
-    _tampilkanPesan('Akun berhasil dibuat. Silakan masuk.');
   }
 
   @override
@@ -238,14 +167,12 @@ class _LoginPageState extends State<LoginPage> {
             ),
             const SizedBox(height: 22),
             Text(
-              _modeDaftar ? 'Daftar Akun Baru' : 'JentikCare Local',
+              'JentikCare Local',
               style: tema.textTheme.headlineSmall?.copyWith(fontSize: 26),
             ),
             const SizedBox(height: 6),
             Text(
-              _modeDaftar
-                  ? 'Buat akun petugas atau admin terlebih dahulu.'
-                  : 'Pendataan Pemeriksaan Jentik Nyamuk',
+              'Pendataan Pemeriksaan Jentik Nyamuk',
               style: tema.textTheme.bodyMedium?.copyWith(
                 color: tema.colorScheme.onSurfaceVariant,
               ),
@@ -282,60 +209,27 @@ class _LoginPageState extends State<LoginPage> {
               controller: _usernameCtrl,
               textInputAction: TextInputAction.next,
               autofillHints: const [AutofillHints.username],
-              decoration: InputDecoration(
-                labelText: _modeDaftar ? 'Username' : 'Username atau Email',
-                prefixIcon: const Icon(Icons.person_outline),
-                helperText: _modeDaftar
-                    ? 'Username dipakai untuk masuk ke aplikasi'
-                    : 'Gunakan username atau email akun Anda',
+              decoration: const InputDecoration(
+                labelText: 'Username atau Email',
+                prefixIcon: Icon(Icons.person_outline),
+                helperText: 'Gunakan username atau email akun Anda',
               ),
             ),
-            if (_modeDaftar) ...[
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _emailCtrl,
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.next,
-                autofillHints: const [AutofillHints.email],
-                decoration: const InputDecoration(
-                  labelText: 'Email',
-                  prefixIcon: Icon(Icons.alternate_email),
-                  helperText: 'Email aktif untuk akun Anda',
-                ),
-              ),
-            ],
             const SizedBox(height: 16),
             TextFormField(
               controller: _sandiCtrl,
               obscureText: true,
-              textInputAction: _modeDaftar
-                  ? TextInputAction.next
-                  : TextInputAction.done,
+              textInputAction: TextInputAction.done,
               autofillHints: const [AutofillHints.password],
-              onFieldSubmitted: _modeDaftar ? null : (_) => _masuk(),
+              onFieldSubmitted: (_) => _masuk(),
               decoration: InputDecoration(
                 labelText: 'Password',
                 prefixIcon: const Icon(Icons.lock_outline),
-                helperText: _modeDaftar
-                    ? 'Minimal ${AuthService.sandiMinimal} karakter'
-                    : (_peran == PeranPengguna.admin
-                          ? 'Sandi admin bawaan: ${AuthService.sandiAdmin}'
-                          : null),
+                helperText: _peran == PeranPengguna.admin
+                    ? 'Sandi admin bawaan: ${AuthService.sandiAdmin}'
+                    : 'Hubungi admin bila belum memiliki akun',
               ),
             ),
-            if (_modeDaftar) ...[
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _sandiKonfirmasiCtrl,
-                obscureText: true,
-                textInputAction: TextInputAction.done,
-                onFieldSubmitted: (_) => _daftar(),
-                decoration: const InputDecoration(
-                  labelText: 'Ulangi Password',
-                  prefixIcon: Icon(Icons.lock_reset_outlined),
-                ),
-              ),
-            ],
             const SizedBox(height: 24),
             FilledButton(
               onPressed: _memproses ? null : _kirim,
@@ -350,27 +244,8 @@ class _LoginPageState extends State<LoginPage> {
                           color: Colors.white,
                         ),
                       )
-                    : Text(_modeDaftar ? 'Daftar' : 'Masuk'),
+                    : const Text('Masuk'),
               ),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              alignment: WrapAlignment.center,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  _modeDaftar ? 'Sudah punya akun?' : 'Belum punya akun?',
-                  style: tema.textTheme.bodySmall?.copyWith(
-                    color: tema.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                TextButton(
-                  onPressed: _memproses
-                      ? null
-                      : () => _gantiMode(!_modeDaftar),
-                  child: Text(_modeDaftar ? 'Masuk di sini' : 'Daftar akun'),
-                ),
-              ],
             ),
           ],
         ),
